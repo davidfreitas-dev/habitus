@@ -10,6 +10,7 @@ use App\Application\{
     UseCase\ChangePasswordUseCase,
     UseCase\CreateHabitUseCase,
     UseCase\CreateUserAdminUseCase,
+    UseCase\DeleteAllHabitsUseCase,
     UseCase\DeleteHabitUseCase,
     UseCase\DeleteUserUseCase,
     UseCase\GetAllHabitsUseCase,
@@ -450,6 +451,11 @@ return [
     DeleteHabitUseCase::class => fn (ContainerInterface $c) => new DeleteHabitUseCase(
         $c->get(HabitRepositoryInterface::class),
     ),
+    DeleteAllHabitsUseCase::class => fn (ContainerInterface $c) => new DeleteAllHabitsUseCase(
+        $c->get(HabitRepositoryInterface::class),
+        $c->get(UserRepositoryInterface::class),
+        $c->get(PasswordHasher::class),
+    ),
     ToggleHabitUseCase::class => fn (ContainerInterface $c) => new ToggleHabitUseCase(
         $c->get(PDO::class),
         $c->get(HabitRepositoryInterface::class),
@@ -490,6 +496,7 @@ return [
         $c->get(GetHabitDetailsUseCase::class),
         $c->get(UpdateHabitUseCase::class),
         $c->get(DeleteHabitUseCase::class),
+        $c->get(DeleteAllHabitsUseCase::class),
         $c->get(ToggleHabitUseCase::class),
         $c->get(GetHabitStatsUseCase::class),
         $c->get(GetAllHabitsUseCase::class),

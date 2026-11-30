@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Presentation\Api\V1\Controller;
 
 use App\Application\DTO\Habit\CreateHabitRequestDTO;
+use App\Application\DTO\Habit\DeleteAllHabitsRequestDTO;
 use App\Application\DTO\Habit\HabitsByDayRequestDTO;
 use App\Application\DTO\Habit\HabitStatsRequestDTO;
 use App\Application\DTO\Habit\ToggleHabitRequestDTO;
 use App\Application\DTO\Habit\UpdateHabitRequestDTO;
 use App\Application\Service\ValidationService;
 use App\Application\UseCase\CreateHabitUseCase;
+use App\Application\UseCase\DeleteAllHabitsUseCase;
 use App\Application\UseCase\DeleteHabitUseCase;
 use App\Application\UseCase\GetAllHabitsUseCase;
 use App\Application\UseCase\GetHabitDetailsUseCase;
@@ -40,6 +42,7 @@ class HabitController
         private readonly GetHabitDetailsUseCase $getHabitDetailsUseCase,
         private readonly UpdateHabitUseCase $updateHabitUseCase,
         private readonly DeleteHabitUseCase $deleteHabitUseCase,
+        private readonly DeleteAllHabitsUseCase $deleteAllHabitsUseCase,
         private readonly ToggleHabitUseCase $toggleHabitUseCase,
         private readonly GetHabitStatsUseCase $getHabitStatsUseCase,
         private readonly GetAllHabitsUseCase $getAllHabitsUseCase,
@@ -275,6 +278,45 @@ class HabitController
             return $this->jsonResponseFactory->fail(null, $e->getMessage(), 404);
         } catch (Throwable $e) {
             $this->logger->error('Erro inesperado ao deletar hábito', ['exception' => $e]);
+            return $this->jsonResponseFactory->error(
+                'Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.',
+                null,
+                500,
+            );
+        }
+    }
+
+    public function deleteAll(Request $request): Response
+    {
+        try {
+            $userId = (int) $request->getAttribute('user_id');
+            if ($userId === 0) {
+                return $this->jsonResponseFactory->fail(null, 'Usuário não autenticado.', 401);
+            }
+
+            $data = (array) ($request->getParsedBody() ?? []);
+            $dto = DeleteAllHabitsRequestDTO::fromArray($data);
+
+            $this->validationService->validate($dto);
+
+            $this->deleteAllHabitsUseCase->execute($dto, $userId);
+
+            return $this->jsonResponseFactory->success(
+                null,
+                'Todos os hábitos e marcações foram deletados com sucesso.',
+                204,
+            );
+        } catch (ValidationException $e) {
+            $this->logger->warning('Falha na validação ao deletar todos os hábitos', ['exception' => $e]);
+            return $this->jsonResponseFactory->fail($e->getErrors(), $e->getMessage(), 400);
+        } catch (NotFoundException $e) {
+            $this->logger->warning('Usuário não encontrado ao deletar todos os hábitos', ['exception' => $e]);
+            return $this->jsonResponseFactory->fail(null, $e->getMessage(), 404);
+        } catch (Throwable $e) {
+            $this->logger->error('Erro inesperado ao deletar todos os hábitos', [
+                'exception' => $e,
+                'user_id' => $request->getAttribute('user_id'),
+            ]);
             return $this->jsonResponseFactory->error(
                 'Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.',
                 null,

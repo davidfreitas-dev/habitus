@@ -99,4 +99,15 @@ interface HabitRepositoryInterface
      * @return Habit[] An array of habit entities.
      */
     public function findAllByUserId(int $userId): array;
+
+    /**
+     * Deletes all habit records belonging to a specific user.
+     *
+     * Associated weekdays, reminders, and day completions are removed via ON DELETE CASCADE.
+     *
+     * @param int $userId The ID of the user whose habits will be deleted.
+     *
+     * @return int The number of deleted habit records.
+     */
+    public function deleteAllByUserId(int $userId): int;
 }

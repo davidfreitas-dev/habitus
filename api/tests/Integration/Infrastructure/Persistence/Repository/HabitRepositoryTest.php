@@ -241,6 +241,58 @@ class HabitRepositoryTest extends DatabaseTestCase
         $this->assertEquals(2, $mondaySummary['total']);
     }
 
+    public function testDeleteAllByUserIdRemovesOnlyTargetUsersHabitsAndCascadesRelatedData(): void
+    {
+        $habit1 = $this->habitRepository->create(
+            new Habit('Beber água', $this->testUser),
+            [self::SUNDAY, self::MONDAY],
+            [['week_day' => self::MONDAY, 'time' => '09:00']],
+        );
+        $habit2 = $this->habitRepository->create(
+            new Habit('Ler livro', $this->testUser),
+            [self::TUESDAY],
+        );
+
+        $dayId = $this->ensureDayExists(new DateTimeImmutable(self::TEST_DATE_MONDAY));
+        $this->markHabitAsCompleted($dayId, $habit1->getId());
+
+        $otherUser = $this->createTestUser('Other User', 'other.deleteall@example.com');
+        $otherHabit = $this->habitRepository->create(
+            new Habit('Hábito do outro usuário', $otherUser),
+            [self::MONDAY],
+        );
+        $this->markHabitAsCompleted($dayId, $otherHabit->getId());
+
+        $deletedCount = $this->habitRepository->deleteAllByUserId($this->testUser->getId());
+
+        $this->assertEquals(2, $deletedCount);
+        $this->assertEmpty($this->habitRepository->findAllByUserId($this->testUser->getId()));
+        $this->assertFalse($this->getHabitFromDatabase($habit1->getId()));
+        $this->assertFalse($this->getHabitFromDatabase($habit2->getId()));
+        $this->assertEmpty($this->getWeekDaysFromDatabase($habit1->getId()));
+
+        $stmtDayHabits = self::$pdo->prepare('SELECT COUNT(*) FROM day_habits WHERE habit_id IN (:id1, :id2)');
+        $stmtDayHabits->execute(['id1' => $habit1->getId(), 'id2' => $habit2->getId()]);
+        $this->assertEquals(0, (int) $stmtDayHabits->fetchColumn());
+
+        $stmtReminders = self::$pdo->prepare('SELECT COUNT(*) FROM habit_reminders WHERE habit_id = :id');
+        $stmtReminders->execute(['id' => $habit1->getId()]);
+        $this->assertEquals(0, (int) $stmtReminders->fetchColumn());
+
+        // Outro usuário permanece intacto
+        $this->assertNotFalse($this->getHabitFromDatabase($otherHabit->getId()));
+        $stmtOtherDayHabit = self::$pdo->prepare('SELECT COUNT(*) FROM day_habits WHERE habit_id = :id');
+        $stmtOtherDayHabit->execute(['id' => $otherHabit->getId()]);
+        $this->assertEquals(1, (int) $stmtOtherDayHabit->fetchColumn());
+    }
+
+    public function testDeleteAllByUserIdReturnsZeroWhenUserHasNoHabits(): void
+    {
+        $deletedCount = $this->habitRepository->deleteAllByUserId($this->testUser->getId());
+
+        $this->assertEquals(0, $deletedCount);
+    }
+
     private function createTestUser(string $name, string $email): User
     {
         $person = new Person(name: $name, email: $email);

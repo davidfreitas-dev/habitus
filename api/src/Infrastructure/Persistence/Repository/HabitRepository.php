@@ -111,6 +111,15 @@ class HabitRepository implements HabitRepositoryInterface
         return $stmt->execute(['id' => $id, 'user_id' => $userId]);
     }
 
+    public function deleteAllByUserId(int $userId): int
+    {
+        $sql = 'DELETE FROM habits WHERE user_id = :user_id';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute(['user_id' => $userId]);
+
+        return $stmt->rowCount();
+    }
+
     public function findPossibleHabits(DateTimeImmutable $date, int $userId): array
     {
         // PHP 'w' format: Sunday=0, Monday=1, ..., Saturday=6

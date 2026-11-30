@@ -1113,6 +1113,45 @@
                         }
                     },
                     "response": []
+                },
+                {
+                    "name": "Delete All",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{accessToken}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "DELETE",
+                        "header": [],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"Password123!\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/api/v1/habits",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "habits"
+                            ]
+                        },
+                        "description": "Deleta todos os hábitos do usuário autenticado e suas marcações, mantendo a conta ativa. Exige confirmação da senha atual."
+                    },
+                    "response": []
                 }
             ]
         }

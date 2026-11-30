@@ -53,6 +53,7 @@ return function (App $app): void {
         $group->group('/habits', function (RouteCollectorProxy $habitsGroup): void {
             $habitsGroup->get('', [HabitController::class, 'getAll']);
             $habitsGroup->post('', [HabitController::class, 'create']);
+            $habitsGroup->delete('', [HabitController::class, 'deleteAll']);
             $habitsGroup->get('/day', [HabitController::class, 'getByDay']);
             $habitsGroup->get('/summary', [HabitController::class, 'getSummary']);
             $habitsGroup->get('/stats', [HabitController::class, 'getStats']);

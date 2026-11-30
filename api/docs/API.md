@@ -671,6 +671,31 @@ DELETE /api/v1/habits/{id}
 
 ---
 
+#### Deletar Todos os Hábitos
+
+Deleta todos os hábitos do usuário autenticado juntamente com suas marcações, dias da semana e lembretes, limpando os dados do aplicativo sem excluir a conta.
+
+```http
+DELETE /api/v1/habits
+```
+
+**Corpo da Requisição:**
+```json
+{
+  "password": "Password123!"
+}
+```
+
+**Resposta:** `204 No Content` (sem corpo).
+
+**Possíveis Erros:**
+- `400 Bad Request`: Senha ausente, vazia ou incorreta.
+- `401 Unauthorized`: Token JWT ausente ou inválido.
+- `403 Forbidden`: E-mail não verificado.
+- `404 Not Found`: Usuário não encontrado.
+
+---
+
 ### Admin
 
 > **Nota:** Use o header `Authorization: Bearer {access_token}`

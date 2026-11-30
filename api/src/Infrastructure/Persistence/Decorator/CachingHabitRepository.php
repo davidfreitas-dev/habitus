@@ -119,6 +119,17 @@ class CachingHabitRepository implements HabitRepositoryInterface
         return $deleted;
     }
 
+    public function deleteAllByUserId(int $userId): int
+    {
+        $deletedCount = $this->decoratedRepository->deleteAllByUserId($userId);
+
+        $this->invalidateAllUserHabitEntityCaches($userId);
+        $this->invalidateSummaryAndPossibleHabitsCache($userId);
+        $this->invalidateAllHabitsCache($userId);
+
+        return $deletedCount;
+    }
+
     public function findPossibleHabits(DateTimeImmutable $date, int $userId): array
     {
         $dateString = $date->format('Y-m-d');
@@ -256,5 +267,16 @@ class CachingHabitRepository implements HabitRepositoryInterface
     {
         $this->cache->delete(self::CACHE_PREFIX_ALL . $userId);
         $this->logger->info('Cache de todos os hábitos invalidado para o usuário: ' . $userId);
+    }
+
+    private function invalidateAllUserHabitEntityCaches(int $userId): void
+    {
+        $idPattern = self::CACHE_PREFIX_ID . '*:' . $userId;
+        $deletedIdKeys = $this->cache->deleteByPattern($idPattern);
+        $this->logger->info('Invalidados ' . $deletedIdKeys . ' entradas de cache de hábito por ID para o usuário: ' . $userId);
+
+        $titlePattern = self::CACHE_PREFIX_TITLE . '*:' . $userId;
+        $deletedTitleKeys = $this->cache->deleteByPattern($titlePattern);
+        $this->logger->info('Invalidados ' . $deletedTitleKeys . ' entradas de cache de hábito por título para o usuário: ' . $userId);
     }
 }

@@ -602,4 +602,41 @@ class CachingHabitRepositoryTest extends TestCase
 
         $this->cachingHabitRepository->invalidateUserHabitsCache($this->userId);
     }
+
+    public function testDeleteAllByUserIdDelegatesAndInvalidatesAllUserCaches(): void
+    {
+        $idPattern = 'habit:id:*:' . $this->userId;
+        $titlePattern = 'habit:title:*:' . $this->userId;
+        $summaryPattern = 'habit:summary:' . $this->userId . ':*';
+        $possiblePattern = 'habit:possible:' . $this->userId . ':*';
+        $completedPattern = 'habit:completed:' . $this->userId . ':*';
+        $allKey = 'habit:all:' . $this->userId;
+
+        $this->decoratedRepository->expects($this->once())
+            ->method('deleteAllByUserId')
+            ->with($this->userId)
+            ->willReturn(2);
+
+        $this->redisCache->expects($this->exactly(5))
+            ->method('deleteByPattern')
+            ->with(
+                $this->logicalOr(
+                    $this->equalTo($idPattern),
+                    $this->equalTo($titlePattern),
+                    $this->equalTo($summaryPattern),
+                    $this->equalTo($possiblePattern),
+                    $this->equalTo($completedPattern)
+                )
+            )
+            ->willReturnOnConsecutiveCalls(2, 2, 1, 3, 1);
+
+        $this->redisCache->expects($this->once())
+            ->method('delete')
+            ->with($allKey)
+            ->willReturn(true);
+
+        $deletedCount = $this->cachingHabitRepository->deleteAllByUserId($this->userId);
+
+        $this->assertEquals(2, $deletedCount);
+    }
 }
