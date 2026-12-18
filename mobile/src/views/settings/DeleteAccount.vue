@@ -2,8 +2,11 @@
 import { ref } from 'vue';
 import { IonContent, IonPage, IonItem, IonLabel, useIonRouter } from '@ionic/vue';
 import { useAuthStore } from '@/stores/authStore';
+import { useHabitStore } from '@/stores/habitsStore';
 import { useProfileStore } from '@/stores/profileStore';
 import { useLoading } from '@/composables/useLoading';
+import { notificationService } from '@/services/notificationService';
+import { syncQueueService } from '@/services/syncQueueService';
 import AppHeader from '@/components/app/AppHeader.vue';
 import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
@@ -12,6 +15,7 @@ import BaseButton from '@/components/base/BaseButton.vue';
 import AppConfirmModal from '@/components/app/AppConfirmModal.vue';
 
 const authStore = useAuthStore();
+const habitStore = useHabitStore();
 const profileStore = useProfileStore();
 
 const ionRouter = useIonRouter();
@@ -27,6 +31,10 @@ const handleDeleteClick = () => {
 const confirmDelete = async () => {
   await withLoading(async () => {
     await profileStore.deleteAccount();
+    await notificationService.cancelAllNotifications();
+    await syncQueueService.clear();
+    habitStore.clearHabitsState();
+    profileStore.clearProfile();
     authStore.clearTokens();
     ionRouter.navigate('/signin', 'root', 'replace');
   });

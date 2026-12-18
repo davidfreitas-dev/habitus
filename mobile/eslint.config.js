@@ -77,9 +77,11 @@ export default [
       'android/**',
       'ios/**',
       'coverage/**',
-      '.cypress/**',
+      'playwright-report/**',
+      'test-results/**',
+      'blob-report/**',
       'tests/e2e/**',
-      'cypress.config.ts'
+      'playwright.config.ts'
     ],
   },
 ];
