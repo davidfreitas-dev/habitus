@@ -5,7 +5,6 @@ import {
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  onIonViewDidLeave,
   type RefresherCustomEvent,
 } from '@ionic/vue';
 import { ref, computed, watch } from 'vue';
@@ -19,6 +18,8 @@ import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import HabitBarChart from '@/components/features/habits/HabitBarChart.vue';
 import HabitPeriodSelector from '@/components/features/habits/HabitPeriodSelector.vue';
+import StreakRhythmCard from '@/components/features/habits/StreakRhythmCard.vue';
+import AchievementsCard from '@/components/features/habits/AchievementsCard.vue';
 import OnboardingTour from '@/components/features/onboarding/OnboardingTour.vue';
 import dayjs from '@/lib/dayjs';
 import { getErrorMessage, type DailyStat, type StatsPeriod } from '@/types';
@@ -53,10 +54,15 @@ const displayedPercentage = useAnimatedNumber(averagePercentage);
 const loadStats = async (period: StatsPeriod | string) => {
   isLoadingStats.value = true;
   try {
-    const result = await habitStore.getHabitStats(period, today());
+    const [result] = await Promise.all([
+      habitStore.getHabitStats(period, today()),
+      habitStore.summary.length === 0
+        ? habitStore.getHabitsSummary().catch(() => [])
+        : Promise.resolve(habitStore.summary),
+    ]);
     statsData.value = result.daily_stats;
-    currentStreak.value = result.current_streak;
-    longestStreak.value = result.longest_streak;
+    currentStreak.value = Math.max(result.current_streak, habitStore.streakState.currentStreak);
+    longestStreak.value = Math.max(result.longest_streak, habitStore.streakState.bestStreak);
   } catch (err: unknown) {
     console.error('Error loading stats:', err);
     showToast('error', getErrorMessage(err, ERROR_MSG));
@@ -80,10 +86,6 @@ const handleRefresh = async (event: RefresherCustomEvent) => {
 const onboardingTourRef = ref<InstanceType<typeof OnboardingTour> | null>(null);
 
 useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
-
-onIonViewDidLeave(() => {
-  statsData.value = [];
-});
 </script>
 
 <template>
@@ -154,6 +156,14 @@ onIonViewDidLeave(() => {
               </div>
             </div>
           </div>
+
+          <StreakRhythmCard
+            :week-rhythm="habitStore.weekRhythm"
+            :available-freezes="habitStore.streakState.availableFreezes"
+            :was-protected-recently="habitStore.streakState.wasProtectedRecently"
+          />
+
+          <AchievementsCard :summary="habitStore.achievementsSummary" />
         </div>
       </AppContainer>
     </ion-content>

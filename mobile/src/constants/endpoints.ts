@@ -15,6 +15,7 @@ export const HABIT_ENDPOINTS = {
   DAY: '/habits/day',
   SUMMARY: '/habits/summary',
   STATS: '/habits/stats',
+  SYNC_FREEZES: '/habits/freezes/sync',
   DETAILS: (id: number | string) => `/habits/${id}`,
   TOGGLE: (id: number | string) => `/habits/${id}/toggle`,
 } as const;

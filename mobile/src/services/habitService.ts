@@ -34,6 +34,12 @@ export const habitService = {
       params: { period, date }
     });
   },
+
+  syncFreezes(frozenDates: string[]) {
+    return api.post<ApiResponse<{ frozen_dates: string[] }>>(HABIT_ENDPOINTS.SYNC_FREEZES, {
+      frozen_dates: frozenDates,
+    });
+  },
   
   getDetails(id: number | string) {
     return api.get<ApiResponse<Habit>>(HABIT_ENDPOINTS.DETAILS(id));

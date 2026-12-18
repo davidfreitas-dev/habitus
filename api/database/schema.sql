@@ -7,6 +7,7 @@ DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS roles;
 DROP TABLE IF EXISTS persons;
+DROP TABLE IF EXISTS streak_freezes;
 DROP TABLE IF EXISTS day_habits;
 DROP TABLE IF EXISTS days;
 DROP TABLE IF EXISTS habit_reminders;
@@ -154,6 +155,16 @@ CREATE TABLE day_habits (
   UNIQUE INDEX idx_day_id_habit_id (day_id, habit_id),
   INDEX idx_day_id (day_id),
   INDEX idx_habit_id (habit_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE streak_freezes (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  frozen_date DATE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  UNIQUE INDEX idx_user_frozen_date (user_id, frozen_date),
+  INDEX idx_user_id (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 

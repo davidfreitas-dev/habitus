@@ -7,6 +7,7 @@ namespace App\Application\UseCase;
 use App\Application\DTO\Habit\HabitStatsResponseDTO;
 use App\Application\DTO\Habit\HabitStatsWeekDayDTO;
 use App\Domain\Repository\HabitStatsRepositoryInterface;
+use App\Domain\Repository\StreakFreezeRepositoryInterface;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -24,6 +25,7 @@ readonly class GetHabitStatsUseCase
 
     public function __construct(
         private HabitStatsRepositoryInterface $habitStatsRepository,
+        private ?StreakFreezeRepositoryInterface $streakFreezeRepository = null,
     ) {
     }
 
@@ -62,11 +64,15 @@ readonly class GetHabitStatsUseCase
         }
 
         $streaks = $this->habitStatsRepository->getStreaks($userId, $endDate);
+        $frozenDates = $this->streakFreezeRepository !== null
+            ? $this->streakFreezeRepository->findFrozenDatesByUser($userId)
+            : [];
 
         return new HabitStatsResponseDTO(
             $dtos,
             $streaks['current_streak'],
             $streaks['longest_streak'],
+            $frozenDates,
         );
     }
 

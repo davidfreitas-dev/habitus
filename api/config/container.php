@@ -25,6 +25,7 @@ use App\Application\{
     UseCase\RegisterUserUseCase,
     UseCase\ResetPasswordUseCase,
     UseCase\ResolveErrorLogUseCase,
+    UseCase\SyncStreakFreezesUseCase,
     UseCase\ToggleHabitUseCase,
     UseCase\UpdateHabitUseCase,
     UseCase\UpdateUserAdminUseCase,
@@ -42,6 +43,7 @@ use App\Domain\Repository\{
     PasswordResetRepositoryInterface,
     PersonRepositoryInterface,
     RoleRepositoryInterface,
+    StreakFreezeRepositoryInterface,
     UserRepositoryInterface,
     UserVerificationRepositoryInterface
 };
@@ -68,6 +70,7 @@ use App\Infrastructure\{
     Persistence\Repository\DayRepository,
     Persistence\Repository\HabitRepository,
     Persistence\Repository\HabitStatsRepository,
+    Persistence\Repository\StreakFreezeRepository,
     Security\JwtService,
     Security\PasswordHasher
 };
@@ -268,6 +271,7 @@ return [
     DayHabitRepositoryInterface::class => fn (ContainerInterface $c) => new DayHabitRepository($c->get(PDO::class)),
 
     HabitStatsRepositoryInterface::class => fn (ContainerInterface $c) => new HabitStatsRepository($c->get(PDO::class)),
+    StreakFreezeRepositoryInterface::class => fn (ContainerInterface $c) => new StreakFreezeRepository($c->get(PDO::class)),
 
     // Mailer Service
     MailerInterface::class => function (ContainerInterface $c) {
@@ -469,6 +473,11 @@ return [
 
     GetHabitStatsUseCase::class => fn (ContainerInterface $c) => new GetHabitStatsUseCase(
         $c->get(HabitStatsRepositoryInterface::class),
+        $c->get(StreakFreezeRepositoryInterface::class),
+    ),
+
+    SyncStreakFreezesUseCase::class => fn (ContainerInterface $c) => new SyncStreakFreezesUseCase(
+        $c->get(StreakFreezeRepositoryInterface::class),
     ),
 
     // Controllers
@@ -503,6 +512,7 @@ return [
         $c->get(ValidationService::class),
         $c->get(JsonResponseFactory::class),
         $c->get(LoggerInterface::class),
+        $c->get(SyncStreakFreezesUseCase::class),
     ),
     UserController::class => fn (ContainerInterface $c) => new UserController(
         $c->get(UpdateUserProfileUseCase::class),

@@ -1,12 +1,19 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { habitService } from '@/services/habitService';
 import { notificationService } from '@/services/notificationService';
 import { analyticsService } from '@/services/analyticsService';
 import { syncQueueService } from '@/services/syncQueueService';
 import { checkIsOnline, isNetworkError } from '@/services/networkUtils';
+import {
+  buildCurrentWeekRhythm,
+  computeStreakState,
+  extractCompletedDates,
+  reconcileAutoFreezes,
+} from '@/services/streakService';
+import { computeAchievements } from '@/services/achievementService';
 import dayjs from '@/lib/dayjs';
-import type { DayInfo, Habit, HabitReminder, StatsPeriod, SummaryDay } from '@/types';
+import type { DayInfo, Habit, HabitReminder, HabitStats, StatsPeriod, SummaryDay } from '@/types';
 
 export const useHabitStore = defineStore(
   'habit',
@@ -14,8 +21,31 @@ export const useHabitStore = defineStore(
     const habits = ref<Habit[]>([]);
     const summary = ref<SummaryDay[]>([]);
     const dayCache = ref<Record<string, DayInfo>>({});
+    const statsCache = ref<Record<string, HabitStats>>({});
+    const frozenDates = ref<string[]>([]);
     const isSyncing = ref(false);
     const pendingSyncCount = ref(0);
+
+    const streakState = computed(() =>
+      computeStreakState({
+        completedDates: extractCompletedDates(summary.value),
+        frozenDates: frozenDates.value,
+      }),
+    );
+
+    const weekRhythm = computed(() =>
+      buildCurrentWeekRhythm({
+        summary: summary.value,
+        frozenDates: frozenDates.value,
+      }),
+    );
+
+    const achievementsSummary = computed(() =>
+      computeAchievements({
+        summary: summary.value,
+        frozenDates: frozenDates.value,
+      }),
+    );
 
     const initPendingSyncCount = async () => {
       const count = await syncQueueService.getCount();
@@ -34,6 +64,8 @@ export const useHabitStore = defineStore(
       habits.value = [];
       summary.value = [];
       dayCache.value = {};
+      statsCache.value = {};
+      frozenDates.value = [];
       pendingSyncCount.value = 0;
     };
 
@@ -77,10 +109,35 @@ export const useHabitStore = defineStore(
       }
     };
 
+    const reconcileStreakAndSync = async () => {
+      if (summary.value.length === 0) return;
+
+      const reconciled = reconcileAutoFreezes({
+        completedDates: extractCompletedDates(summary.value),
+        frozenDates: frozenDates.value,
+      });
+
+      frozenDates.value = reconciled.frozenDates;
+
+      if (reconciled.newlyFrozenDates.length > 0 && (await checkIsOnline())) {
+        try {
+          const response = await habitService.syncFreezes(reconciled.newlyFrozenDates);
+          if (Array.isArray(response.data?.frozen_dates)) {
+            frozenDates.value = Array.from(
+              new Set([...frozenDates.value, ...response.data.frozen_dates]),
+            ).sort();
+          }
+        } catch {
+          // Mantém proteções salvas localmente caso a API falhe momentaneamente
+        }
+      }
+    };
+
     const getHabitsSummary = async (date: string | null = null) => {
       try {
         const response = await habitService.getSummary(date);
         summary.value = Array.isArray(response.data) ? response.data : [];
+        void reconcileStreakAndSync();
         return summary.value;
       } catch (error) {
         if (summary.value.length > 0 && isNetworkError(error)) {
@@ -104,8 +161,25 @@ export const useHabitStore = defineStore(
     };
 
     const getHabitStats = async (period: StatsPeriod | string, date: string | null = null) => {
-      const response = await habitService.getStats(period, date);
-      return response.data;
+      try {
+        const response = await habitService.getStats(period, date);
+        const data = response.data;
+        statsCache.value[String(period)] = data;
+
+        if (Array.isArray(data.frozen_dates) && data.frozen_dates.length > 0) {
+          frozenDates.value = Array.from(
+            new Set([...frozenDates.value, ...data.frozen_dates]),
+          ).sort();
+        }
+
+        return data;
+      } catch (error) {
+        const cached = statsCache.value[String(period)];
+        if (cached && isNetworkError(error)) {
+          return cached;
+        }
+        throw error;
+      }
     };
 
     const getHabitDetails = async (id: number | string) => {
@@ -337,10 +411,16 @@ export const useHabitStore = defineStore(
       habits,
       summary,
       dayCache,
+      statsCache,
+      frozenDates,
+      streakState,
+      weekRhythm,
+      achievementsSummary,
       isSyncing,
       pendingSyncCount,
       initPendingSyncCount,
       clearHabitsState,
+      reconcileStreakAndSync,
       syncPendingHabits,
       createHabit,
       getDayInfo,
@@ -355,7 +435,7 @@ export const useHabitStore = defineStore(
   },
   {
     persist: {
-      pick: ['habits', 'summary', 'dayCache'],
+      pick: ['habits', 'summary', 'dayCache', 'statsCache', 'frozenDates'],
     },
   }
 );

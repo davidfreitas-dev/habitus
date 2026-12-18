@@ -8,6 +8,7 @@ use App\Application\DTO\Habit\CreateHabitRequestDTO;
 use App\Application\DTO\Habit\DeleteAllHabitsRequestDTO;
 use App\Application\DTO\Habit\HabitsByDayRequestDTO;
 use App\Application\DTO\Habit\HabitStatsRequestDTO;
+use App\Application\DTO\Habit\SyncStreakFreezesRequestDTO;
 use App\Application\DTO\Habit\ToggleHabitRequestDTO;
 use App\Application\DTO\Habit\UpdateHabitRequestDTO;
 use App\Application\Service\ValidationService;
@@ -19,6 +20,7 @@ use App\Application\UseCase\GetHabitDetailsUseCase;
 use App\Application\UseCase\GetHabitsByDayUseCase;
 use App\Application\UseCase\GetHabitsSummaryUseCase;
 use App\Application\UseCase\GetHabitStatsUseCase;
+use App\Application\UseCase\SyncStreakFreezesUseCase;
 use App\Application\UseCase\ToggleHabitUseCase;
 use App\Application\UseCase\UpdateHabitUseCase;
 use App\Domain\Exception\HabitAlreadyExistsException;
@@ -49,6 +51,7 @@ class HabitController
         private readonly ValidationService $validationService,
         private readonly JsonResponseFactory $jsonResponseFactory,
         private readonly LoggerInterface $logger,
+        private readonly ?SyncStreakFreezesUseCase $syncStreakFreezesUseCase = null,
     ) {
     }
 
@@ -357,6 +360,46 @@ class HabitController
             return $this->jsonResponseFactory->fail(null, $e->getMessage(), 404);
         } catch (Throwable $e) {
             $this->logger->error('Erro inesperado ao alterar status do hábito', ['exception' => $e]);
+            return $this->jsonResponseFactory->error(
+                'Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.',
+                null,
+                500,
+            );
+        }
+    }
+
+    public function syncFreezes(Request $request): Response
+    {
+        try {
+            $userId = (int) $request->getAttribute('user_id');
+            if ($userId === 0) {
+                return $this->jsonResponseFactory->fail(null, 'Usuário não autenticado.', 401);
+            }
+
+            if ($this->syncStreakFreezesUseCase === null) {
+                return $this->jsonResponseFactory->error(
+                    'Serviço de proteção de sequência indisponível.',
+                    null,
+                    503,
+                );
+            }
+
+            $data = (array) ($request->getParsedBody() ?? []);
+            $dto = SyncStreakFreezesRequestDTO::fromArray($data);
+
+            $this->validationService->validate($dto);
+
+            $frozenDates = $this->syncStreakFreezesUseCase->execute($userId, $dto);
+
+            return $this->jsonResponseFactory->success(
+                ['frozen_dates' => $frozenDates],
+                'Proteções de sequência sincronizadas com sucesso.',
+            );
+        } catch (ValidationException $e) {
+            $this->logger->warning('Falha na validação ao sincronizar proteções de sequência', ['exception' => $e]);
+            return $this->jsonResponseFactory->fail($e->getErrors(), $e->getMessage(), 400);
+        } catch (Throwable $e) {
+            $this->logger->error('Erro inesperado ao sincronizar proteções de sequência', ['exception' => $e]);
             return $this->jsonResponseFactory->error(
                 'Ocorreu um erro inesperado. Por favor, tente novamente mais tarde.',
                 null,

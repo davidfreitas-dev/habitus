@@ -10,11 +10,13 @@ readonly class HabitStatsResponseDTO implements JsonSerializable
 {
     /**
      * @param HabitStatsWeekDayDTO[] $dailyStats
+     * @param string[] $frozenDates
      */
     public function __construct(
         public array $dailyStats,
         public int $currentStreak,
         public int $longestStreak,
+        public array $frozenDates = [],
     ) {
     }
 
@@ -24,6 +26,7 @@ readonly class HabitStatsResponseDTO implements JsonSerializable
             'daily_stats' => $this->dailyStats,
             'current_streak' => $this->currentStreak,
             'longest_streak' => $this->longestStreak,
+            'frozen_dates' => $this->frozenDates,
         ];
     }
 }

@@ -68,4 +68,5 @@ export interface HabitStats {
   daily_stats: DailyStat[];
   current_streak: number;
   longest_streak: number;
+  frozen_dates?: string[];
 }
