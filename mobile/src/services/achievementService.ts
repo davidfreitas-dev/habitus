@@ -1,6 +1,7 @@
 import dayjs from '@/lib/dayjs';
 import {
   addDaysToIsoDate,
+  computeStreakState,
   extractActiveDates,
   extractCompletedDates,
   isValidIsoDate,
@@ -12,11 +13,22 @@ export type AchievementId =
   | 'perfect-day'
   | 'seven-day-streak'
   | 'back-on-track'
+  | 'perfect-week'
   | 'thirty-active-days'
   | 'thirty-day-streak'
-  | 'perfect-week'
   | 'hundred-checkins'
   | 'hundred-active-days';
+
+export type AchievementIconKey =
+  | 'sprout'
+  | 'sparkle'
+  | 'flame'
+  | 'compass'
+  | 'medal'
+  | 'calendar'
+  | 'chevrons'
+  | 'check-circle'
+  | 'trophy';
 
 export interface AchievementItem {
   id: AchievementId;
@@ -24,15 +36,20 @@ export interface AchievementItem {
   title: string;
   description: string;
   emoji: string;
+  iconKey: AchievementIconKey;
   unlocked: boolean;
   unlockedDate: string | null;
   statusLabel: string;
+  progressCurrent: number;
+  progressTarget: number;
+  progressLabel: string;
 }
 
 export interface AchievementsSummary {
   items: AchievementItem[];
   unlockedCount: number;
   totalCount: number;
+  nextAchievement: AchievementItem | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -98,15 +115,26 @@ function buildStatusLabel(unlocked: boolean, unlockedDate: string | null): strin
 }
 
 function buildAchievement(
-  meta: Omit<AchievementItem, 'unlocked' | 'unlockedDate' | 'statusLabel'>,
+  meta: Omit<
+    AchievementItem,
+    'unlocked' | 'unlockedDate' | 'statusLabel' | 'progressCurrent' | 'progressTarget' | 'progressLabel'
+  >,
   unlocked: boolean,
   unlockedDate: string | null,
+  progress: { current: number; target: number; label: string },
 ): AchievementItem {
+  const clampedCurrent = unlocked
+    ? progress.target
+    : Math.max(0, Math.min(progress.current, progress.target));
+
   return {
     ...meta,
     unlocked,
     unlockedDate: unlocked ? unlockedDate : null,
     statusLabel: buildStatusLabel(unlocked, unlockedDate),
+    progressCurrent: clampedCurrent,
+    progressTarget: progress.target,
+    progressLabel: progress.label,
   };
 }
 
@@ -141,6 +169,15 @@ export function computeAchievements(input: {
     }
   }
 
+  const streakWithFreezes = computeStreakState({
+    completedDates,
+    frozenDates: frozenSet,
+  });
+  const streakStrict = computeStreakState({
+    completedDates,
+    frozenDates: [],
+  });
+
   const sevenDayStreakDate = findStreakMilestoneDate(completedDates, frozenSet, 7);
   const thirtyDayStreakDate = findStreakMilestoneDate(completedDates, frozenSet, 30);
   const perfectWeekDate = findStreakMilestoneDate(completedDates, new Set(), 7);
@@ -154,9 +191,15 @@ export function computeAchievements(input: {
         title: 'Primeiro passo',
         description: 'Conclua pelo menos um hábito no dia pela primeira vez.',
         emoji: '🌱',
+        iconKey: 'sprout',
       },
       activeDates.length >= 1,
       activeDates[0] ?? null,
+      {
+        current: Math.min(totalCheckins, 1),
+        target: 1,
+        label: `${Math.min(totalCheckins, 1)} de 1 hábito concluído`,
+      },
     ),
     buildAchievement(
       {
@@ -165,9 +208,15 @@ export function computeAchievements(input: {
         title: 'Dia perfeito',
         description: 'Complete todos os hábitos planejados para um dia.',
         emoji: '✨',
+        iconKey: 'sparkle',
       },
       completedDates.length >= 1,
       completedDates[0] ?? null,
+      {
+        current: Math.min(completedDates.length, 1),
+        target: 1,
+        label: `${Math.min(completedDates.length, 1)} de 1 dia completo`,
+      },
     ),
     buildAchievement(
       {
@@ -176,9 +225,15 @@ export function computeAchievements(input: {
         title: 'Uma semana firme',
         description: 'Mantenha sua sequência ativa por 7 dias (com apoio de proteções se precisar).',
         emoji: '🔥',
+        iconKey: 'flame',
       },
       sevenDayStreakDate !== null,
       sevenDayStreakDate,
+      {
+        current: Math.min(streakWithFreezes.bestStreak, 7),
+        target: 7,
+        label: `${Math.min(streakWithFreezes.bestStreak, 7)} de 7 dias seguidos`,
+      },
     ),
     buildAchievement(
       {
@@ -187,20 +242,32 @@ export function computeAchievements(input: {
         title: 'Volta ao ritmo',
         description: 'Retome seus hábitos após uma pausa de 2 ou mais dias. Recomeçar faz parte.',
         emoji: '🧭',
+        iconKey: 'compass',
       },
       backOnTrackDate !== null,
       backOnTrackDate,
+      {
+        current: backOnTrackDate !== null ? 1 : 0,
+        target: 1,
+        label: backOnTrackDate !== null ? '1 de 1 retorno registrado' : 'Retome após uma pausa de 2+ dias',
+      },
     ),
     buildAchievement(
       {
         id: 'perfect-week',
-        gridTitle: 'Sem. 100%',
+        gridTitle: 'Semana 100%',
         title: 'Semana perfeita',
         description: 'Complete 100% dos hábitos por 7 dias seguidos sem usar proteções.',
         emoji: '🏅',
+        iconKey: 'medal',
       },
       perfectWeekDate !== null,
       perfectWeekDate,
+      {
+        current: Math.min(streakStrict.bestStreak, 7),
+        target: 7,
+        label: `${Math.min(streakStrict.bestStreak, 7)} de 7 dias perfeitos seguidos`,
+      },
     ),
     buildAchievement(
       {
@@ -209,9 +276,15 @@ export function computeAchievements(input: {
         title: 'Mês presente',
         description: 'Registre atividade em 30 dias diferentes no seu calendário.',
         emoji: '📅',
+        iconKey: 'calendar',
       },
       activeDates.length >= 30,
       activeDates[29] ?? null,
+      {
+        current: Math.min(activeDates.length, 30),
+        target: 30,
+        label: `${Math.min(activeDates.length, 30)} de 30 dias ativos`,
+      },
     ),
     buildAchievement(
       {
@@ -220,9 +293,15 @@ export function computeAchievements(input: {
         title: 'Sequência de 30 dias',
         description: 'Sustente sua sequência de hábitos completos por 30 dias.',
         emoji: '🚀',
+        iconKey: 'chevrons',
       },
       thirtyDayStreakDate !== null,
       thirtyDayStreakDate,
+      {
+        current: Math.min(streakWithFreezes.bestStreak, 30),
+        target: 30,
+        label: `${Math.min(streakWithFreezes.bestStreak, 30)} de 30 dias seguidos`,
+      },
     ),
     buildAchievement(
       {
@@ -231,9 +310,15 @@ export function computeAchievements(input: {
         title: 'Centenário',
         description: 'Alcance a marca de 100 hábitos concluídos no total.',
         emoji: '💎',
+        iconKey: 'check-circle',
       },
       totalCheckins >= 100,
       hundredCheckinsDate,
+      {
+        current: Math.min(totalCheckins, 100),
+        target: 100,
+        label: `${Math.min(totalCheckins, 100)} de 100 hábitos concluídos`,
+      },
     ),
     buildAchievement(
       {
@@ -242,15 +327,24 @@ export function computeAchievements(input: {
         title: 'Hábito consolidado',
         description: 'Mantenha presença ativa em 100 dias ao longo da sua jornada.',
         emoji: '🏆',
+        iconKey: 'trophy',
       },
       activeDates.length >= 100,
       activeDates[99] ?? null,
+      {
+        current: Math.min(activeDates.length, 100),
+        target: 100,
+        label: `${Math.min(activeDates.length, 100)} de 100 dias ativos`,
+      },
     ),
   ];
+
+  const nextAchievement = items.find((item) => !item.unlocked) ?? null;
 
   return {
     items,
     unlockedCount: items.filter((item) => item.unlocked).length,
     totalCount: items.length,
+    nextAchievement,
   };
 }

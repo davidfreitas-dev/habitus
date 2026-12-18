@@ -8,6 +8,7 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/vue';
 import { ref, computed, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useHabitStore } from '@/stores/habitsStore';
 import { useToast } from '@/composables/useToast';
 import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
@@ -18,7 +19,8 @@ import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import HabitBarChart from '@/components/features/habits/HabitBarChart.vue';
 import HabitPeriodSelector from '@/components/features/habits/HabitPeriodSelector.vue';
-import StreakRhythmCard from '@/components/features/habits/StreakRhythmCard.vue';
+import StreakHeroCard from '@/components/features/habits/StreakHeroCard.vue';
+import StreakProtectionCard from '@/components/features/habits/StreakProtectionCard.vue';
 import AchievementsCard from '@/components/features/habits/AchievementsCard.vue';
 import OnboardingTour from '@/components/features/onboarding/OnboardingTour.vue';
 import dayjs from '@/lib/dayjs';
@@ -27,6 +29,15 @@ import { getErrorMessage, type DailyStat, type StatsPeriod } from '@/types';
 const ERROR_MSG = 'Erro ao carregar estatísticas';
 const today = () => dayjs().format('YYYY-MM-DD');
 
+const PERIOD_DESCRIPTIONS: Record<StatsPeriod, string> = {
+  W: 'nos últimos 7 dias',
+  M: 'nos últimos 30 dias',
+  '3M': 'nos últimos 3 meses',
+  '6M': 'nos últimos 6 meses',
+  Y: 'no último ano',
+};
+
+const router = useRouter();
 const activePeriod = ref<StatsPeriod>('W');
 const statsData = ref<DailyStat[]>([]);
 const currentStreak = ref(0);
@@ -38,6 +49,10 @@ const { showToast } = useToast();
 
 const chartLabels = computed(() => statsData.value.map(item => item.label));
 const chartValues = computed(() => statsData.value.map(item => item.percentage || 0));
+
+const periodDescription = computed(
+  () => PERIOD_DESCRIPTIONS[activePeriod.value] ?? PERIOD_DESCRIPTIONS.W,
+);
 
 const averagePercentage = computed(() => {
   if (statsData.value.length === 0) return 0;
@@ -83,6 +98,10 @@ const handleRefresh = async (event: RefresherCustomEvent) => {
   }
 };
 
+const goToTodayHabits = () => {
+  void router.push('/tabs/home?action=today');
+};
+
 const onboardingTourRef = ref<InstanceType<typeof OnboardingTour> | null>(null);
 
 useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
@@ -100,18 +119,34 @@ useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
 
       <AppContainer>
         <div class="stats-container">
-          <HabitPeriodSelector id="onboarding-period-selector" v-model="activePeriod" />
+          <StreakHeroCard
+            id="onboarding-streaks-grid"
+            :current-streak="currentStreak"
+            :longest-streak="longestStreak"
+            :available-freezes="habitStore.streakState.availableFreezes"
+            :week-rhythm="habitStore.weekRhythm"
+            :is-active-today="habitStore.streakState.isActiveToday"
+            :was-protected-recently="habitStore.streakState.wasProtectedRecently"
+            @open-today="goToTodayHabits"
+          />
 
-          <p class="chart-description">
-            O gráfico abaixo mostra sua taxa de conclusão média para cada dia da semana no período selecionado.
-          </p>
-          
-          <div class="chart-card">
+          <HabitPeriodSelector
+            id="onboarding-period-selector"
+            v-model="activePeriod"
+          />
+
+          <section
+            class="chart-card"
+            aria-label="Conclusão por dia"
+          >
             <div class="chart-header">
-              <span class="chart-title">Total de Atividades</span>
-              <h2 class="chart-percentage">
-                {{ displayedPercentage }}%
+              <h2 class="chart-title">
+                Conclusão por dia
               </h2>
+              <span class="chart-average hb-tabular-nums">
+                Média:
+                <strong class="chart-average__value">{{ displayedPercentage }}%</strong>
+              </span>
             </div>
 
             <div v-if="isLoadingStats && statsData.length === 0" class="chart-skeleton">
@@ -128,39 +163,15 @@ useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
               :data="chartValues"
               :labels="chartLabels"
             />
-          </div>
 
-          <div id="onboarding-streaks-grid" class="streaks-grid">
-            <div class="streak-card">
-              <div class="streak-header">
-                <span class="streak-label">Sequência Atual</span>
-                <div class="streak-icon-container">
-                  <span class="streak-emoji">🔥</span>
-                </div>
-              </div>
-              <div class="streak-value-container">
-                <span class="streak-value">{{ currentStreak }}</span>
-                <span class="streak-unit">dias</span>
-              </div>
-            </div>
-            <div class="streak-card">
-              <div class="streak-header">
-                <span class="streak-label">Recorde</span>
-                <div class="streak-icon-container">
-                  <span class="streak-emoji">🏆</span>
-                </div>
-              </div>
-              <div class="streak-value-container">
-                <span class="streak-value">{{ longestStreak }}</span>
-                <span class="streak-unit">dias</span>
-              </div>
-            </div>
-          </div>
+            <p class="chart-description">
+              Cada barra mostra a porcentagem de hábitos concluídos naquele dia da semana, {{ periodDescription }}.
+            </p>
+          </section>
 
-          <StreakRhythmCard
-            :week-rhythm="habitStore.weekRhythm"
+          <StreakProtectionCard
             :available-freezes="habitStore.streakState.availableFreezes"
-            :was-protected-recently="habitStore.streakState.wasProtectedRecently"
+            :days-toward-next-freeze="habitStore.streakState.daysTowardNextFreeze"
           />
 
           <AchievementsCard :summary="habitStore.achievementsSummary" />
@@ -177,35 +188,53 @@ useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
 </template>
 
 <style scoped>
-.chart-description {
-  color: var(--color-text-secondary);
-  font-size: 14px;
-  margin: 0;
+.stats-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
 }
 
 .chart-card {
   background: var(--color-background-secondary);
   border-radius: var(--radius-2xl);
-  padding: 24px;
+  border: 1px solid var(--color-border-default);
+  padding: 20px;
   color: var(--color-text-primary);
-  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .chart-header {
-  margin-bottom: 24px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .chart-title {
-  font-size: 14px;
+  margin: 0;
+  font-size: 1.0625rem;
   font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.chart-average {
+  font-size: 0.875rem;
   color: var(--color-text-secondary);
 }
 
-.chart-percentage {
-  font-size: 32px;
-  font-weight: 800;
-  margin: 4px 0 0 0;
+.chart-average__value {
   color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.chart-description {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  margin: 0;
 }
 
 .chart-skeleton {
@@ -221,74 +250,5 @@ useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
   flex: 1;
   height: 140px;
   border-radius: 8px;
-}
-
-.stats-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.streaks-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.streak-card {
-  background: var(--color-background-secondary);
-  border-radius: var(--radius-2xl);
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  position: relative;
-}
-
-.streak-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-}
-
-.streak-label {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-top: 4px;
-}
-
-.streak-icon-container {
-  background: var(--color-background-secondary);
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.streak-emoji {
-  font-size: 16px;
-}
-
-.streak-value-container {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.streak-value {
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--color-text-primary);
-}
-
-.streak-unit {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
 }
 </style>

@@ -12,6 +12,7 @@ export interface StreakState {
   currentStreak: number;
   bestStreak: number;
   availableFreezes: number;
+  daysTowardNextFreeze: number;
   frozenDates: string[];
   isActiveToday: boolean;
   wasProtectedRecently: boolean;
@@ -97,6 +98,7 @@ export function computeStreakState(input: ComputeStreakInput): StreakState {
       currentStreak: 0,
       bestStreak: 0,
       availableFreezes: INITIAL_STREAK_FREEZES,
+      daysTowardNextFreeze: 0,
       frozenDates: sortedFrozen,
       isActiveToday: false,
       wasProtectedRecently: false,
@@ -155,10 +157,16 @@ export function computeStreakState(input: ComputeStreakInput): StreakState {
     currentStreak = 0;
   }
 
+  const daysTowardNextFreeze =
+    availableFreezes >= MAX_STREAK_FREEZES
+      ? DAYS_PER_EARNED_FREEZE
+      : currentStreak % DAYS_PER_EARNED_FREEZE;
+
   return {
     currentStreak,
     bestStreak,
     availableFreezes,
+    daysTowardNextFreeze,
     frozenDates: sortedFrozen,
     isActiveToday: completedSet.has(todayIso),
     wasProtectedRecently: currentStreak > 0 && (frozenSet.has(yesterdayIso) || frozenSet.has(todayIso)),
@@ -241,11 +249,13 @@ export interface WeekRhythmDay {
   isoDate: string;
   dayNumber: number;
   weekdayShort: string;
+  weekdayAbbr: string;
   weekdayFull: string;
   status: WeekRhythmDayStatus;
 }
 
 const WEEKDAY_SHORT_LABELS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] as const;
+const WEEKDAY_ABBR_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 const WEEKDAY_FULL_LABELS = [
   'Domingo',
   'Segunda',
@@ -305,6 +315,7 @@ export function buildCurrentWeekRhythm(input: {
       isoDate,
       dayNumber,
       weekdayShort: WEEKDAY_SHORT_LABELS[weekdayIdx],
+      weekdayAbbr: WEEKDAY_ABBR_LABELS[weekdayIdx],
       weekdayFull: WEEKDAY_FULL_LABELS[weekdayIdx],
       status,
     });

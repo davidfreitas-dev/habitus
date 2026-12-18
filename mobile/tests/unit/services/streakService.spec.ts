@@ -33,6 +33,7 @@ describe('streakService', () => {
     expect(state.currentStreak).toBe(14);
     expect(state.bestStreak).toBe(14);
     expect(state.availableFreezes).toBe(2);
+    expect(state.daysTowardNextFreeze).toBe(7);
     expect(state.isActiveToday).toBe(true);
   });
 

@@ -8,6 +8,8 @@ describe('achievementService', () => {
     expect(result.totalCount).toBe(9);
     expect(result.unlockedCount).toBe(0);
     expect(result.items.every((item) => !item.unlocked)).toBe(true);
+    expect(result.nextAchievement?.id).toBe('first-step');
+    expect(result.nextAchievement?.progressLabel).toBe('0 de 1 hábito concluído');
   });
 
   it('unlocks first-step, perfect-day, seven-day-streak, perfect-week and back-on-track', () => {

@@ -25,6 +25,9 @@
   --color-danger-focus: #b73144;
   --color-danger-accent: #ff8096;
 
+  --color-freeze: #0284c7;
+  --color-freeze-soft: rgba(2, 132, 199, 0.14);
+
   /* Neutral Scale */
   --color-neutral-900: #09090a;
   --color-neutral-800: #18181b;
@@ -111,6 +114,8 @@ body.dark {
   --color-text-disabled: var(--color-neutral-600);
   --placeholder: var(--color-neutral-500);
   --color-background-rgb: 30, 30, 30;
+  --color-freeze: #38bdf8;
+  --color-freeze-soft: rgba(56, 189, 248, 0.14);
   --hb-shadow-floating: 0 10px 28px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
 
   /* Habit Progression — Lime palette adaptada ao tema escuro */
