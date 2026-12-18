@@ -57,11 +57,17 @@ describe('BaseChip.vue', () => {
       props: {
         label: 'Produtividade',
       },
+      global: {
+        stubs: {
+          IonChip: { template: '<div class="ion-chip-stub"><slot /></div>' },
+          IonLabel: { template: '<span class="ion-label-stub"><slot /></span>' },
+        },
+      },
     });
 
-    const chip = wrapper.find('ion-chip');
+    const chip = wrapper.find('.ion-chip-stub');
     expect(chip.exists()).toBe(true);
-    expect(wrapper.find('ion-label').text()).toBe('Produtividade');
+    expect(wrapper.find('.ion-label-stub').text()).toBe('Produtividade');
   });
 
   it('applies active class when isActive is true', () => {

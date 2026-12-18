@@ -52,6 +52,8 @@ ion-segment.ios {
   border-radius: var(--radius-full);
   padding: 4px;
   min-height: 48px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 ion-segment-button.ios {
@@ -64,17 +66,27 @@ ion-segment-button.ios {
   --border-color: transparent;
   --padding-top: 6px;
   --padding-bottom: 6px;
-  --padding-start: 10px;
-  --padding-end: 10px;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  flex: 1 1 0%;
+  min-width: 0;
   min-height: 40px;
   margin: 0;
   text-transform: none;
+}
+
+ion-segment-button.ios ion-label {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 ion-segment-button.ios::part(native) {
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0;
+  min-width: 0;
 }
 
 ion-segment-button.ios::part(indicator-background) {

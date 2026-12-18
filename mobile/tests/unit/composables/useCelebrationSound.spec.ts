@@ -45,7 +45,9 @@ describe('useCelebrationSound', () => {
     };
 
     // @ts-expect-error mock para teste
-    window.AudioContext = vi.fn(() => mockContext);
+    window.AudioContext = vi.fn(function () {
+      return mockContext;
+    });
 
     const { playCelebrationSound } = useCelebrationSound();
     playCelebrationSound();
