@@ -124,6 +124,14 @@ const routes: Array<RouteRecordRaw> = [
   }
 ];
 
+if (import.meta.env.DEV) {
+  routes.push({
+    path: '/design-system',
+    name: 'DesignSystemShowcase',
+    component: () => import('@/views/DesignSystemShowcasePage.vue'),
+  });
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes
@@ -217,10 +225,6 @@ router.beforeEach(async (to) => {
 
 router.afterEach(() => {
   if (typeof document !== 'undefined') {
-    if (document.body.style.pointerEvents === 'none' && !document.querySelector('[data-v-onboarding-wrapper]')) {
-      document.body.style.removeProperty('pointer-events');
-    }
-
     if (
       document.activeElement instanceof HTMLElement &&
       document.activeElement !== document.body &&

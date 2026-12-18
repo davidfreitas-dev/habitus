@@ -1,6 +1,6 @@
-import type { StepEntity } from 'v-onboarding';
+import type { OnboardingStepEntity } from '@/types/onboarding';
 
-export const optionsSteps: StepEntity[] = [
+export const optionsSteps: OnboardingStepEntity[] = [
   {
     attachTo: { element: '#onboarding-profile-link' },
     content: {

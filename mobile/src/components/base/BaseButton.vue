@@ -27,22 +27,33 @@ withDefaults(
   <ion-button
     mode="md"
     :type="type"
-    :class="[color, size]"
+    :class="[color, size, { 'is-loading': isLoading }]"
     :disabled="isLoading || isDisabled"
+    :aria-busy="isLoading ? 'true' : undefined"
   >
-    <ion-spinner v-if="isLoading" name="dots" />
-    <slot v-else />
+    <span :class="['hb-btn__content', { 'hb-btn__content--hidden': isLoading }]">
+      <slot />
+    </span>
+    <ion-spinner
+      v-if="isLoading"
+      class="hb-btn__spinner"
+      name="dots"
+      aria-hidden="true"
+    />
   </ion-button>
 </template>
 
 <style scoped>
 ion-button {
+  position: relative;
   width: 100%;
+  min-height: var(--hb-touch-min);
   height: 3.5rem;
   font-size: 1rem;
   font-weight: 700;
   text-transform: unset;
-  letter-spacing: .0225rem;
+  letter-spacing: 0.0225rem;
+  overflow: visible;
 
   --padding-start: 1.5rem;
   --padding-end: 1.5rem;
@@ -53,6 +64,23 @@ ion-button {
   --background-activated: var(--color-text-primary);
   --background-focused: var(--color-text-primary);
   --border-radius: var(--border-radius-default);
+}
+
+.hb-btn__content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hb-space-2);
+}
+
+.hb-btn__content--hidden {
+  visibility: hidden;
+}
+
+.hb-btn__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
 }
 
 /* Padrão */
@@ -68,16 +96,24 @@ ion-button.auto {
   height: 3.5rem;
 }
 
-/* Botão compacto */
+/* Botão compacto com área de toque acessível de 48px */
 ion-button.small {
   width: auto;
   min-width: fit-content;
+  min-height: 2.5rem;
   height: 2.5rem;
 
   font-size: 0.875rem;
 
   --padding-start: 1rem;
   --padding-end: 1rem;
+}
+
+ion-button.small::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+  min-height: var(--hb-touch-min);
 }
 
 ion-button.primary {
@@ -98,7 +134,7 @@ ion-button.danger {
   --border-radius: var(--border-radius-default);
 }
 
-ion-button.outline {    
+ion-button.outline {
   --color: var(--color-text-primary);
   --background: transparent;
   --background-hover: transparent;

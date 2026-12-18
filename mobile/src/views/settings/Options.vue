@@ -20,6 +20,10 @@ import { useLoading } from '@/composables/useLoading';
 import { useOnboarding } from '@/composables/useOnboarding';
 import { useToast } from '@/composables/useToast';
 import { analyticsService } from '@/services/analyticsService';
+import {
+  isCelebrationSoundEnabled,
+  setCelebrationSoundEnabled,
+} from '@/composables/useCelebrationSound';
 import { optionsSteps } from '@/onboarding/optionsSteps';
 import AppHeader from '@/components/app/AppHeader.vue';
 import AppHeading from '@/components/app/AppHeading.vue';
@@ -43,10 +47,16 @@ const isDarkMode = computed({
 });
 
 const analyticsConsent = ref(true);
+const celebrationSoundEnabled = ref(true);
 
 const handleAnalyticsConsentChange = async (enabled: boolean) => {
   analyticsConsent.value = enabled;
   await analyticsService.setConsent(enabled);
+};
+
+const handleCelebrationSoundChange = async (enabled: boolean) => {
+  celebrationSoundEnabled.value = enabled;
+  await setCelebrationSoundEnabled(enabled);
 };
 
 const modalRef = ref<InstanceType<typeof AppConfirmModal> | null>(null);
@@ -72,6 +82,7 @@ const logOut = async () => {
 
 onIonViewWillEnter(async () => {
   analyticsConsent.value = await analyticsService.getConsent();
+  celebrationSoundEnabled.value = await isCelebrationSoundEnabled();
 });
 
 onIonViewDidEnter(async () => {
@@ -137,6 +148,15 @@ onIonViewDidEnter(async () => {
               Modo escuro
             </ion-label>
             <BaseToggle v-model:checked="isDarkMode" />
+          </ion-item>
+          <ion-item class="ion-no-padding">
+            <ion-label class="ion-no-margin ion-padding-top ion-padding-bottom">
+              Som de celebração
+            </ion-label>
+            <BaseToggle
+              :checked="celebrationSoundEnabled"
+              @update:checked="handleCelebrationSoundChange"
+            />
           </ion-item>
           <ion-item class="ion-no-padding">
             <ion-label class="ion-no-margin ion-padding-top ion-padding-bottom">

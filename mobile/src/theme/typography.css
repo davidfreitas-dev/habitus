@@ -1,0 +1,36 @@
+:root {
+  --hb-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --hb-text-xs: 0.75rem;
+  --hb-text-sm: 0.875rem;
+  --hb-text-base: 1rem;
+  --hb-text-lg: 1.125rem;
+  --hb-text-xl: 1.25rem;
+  --hb-text-2xl: 1.5rem;
+  --hb-text-3xl: 1.875rem;
+}
+
+* {
+  font-family: var(--hb-font-sans);
+}
+
+.hb-text-caption {
+  font-size: var(--hb-text-xs);
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.hb-text-body {
+  font-size: var(--hb-text-base);
+  line-height: 1.5;
+}
+
+.hb-text-title {
+  font-size: var(--hb-text-2xl);
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+.hb-tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

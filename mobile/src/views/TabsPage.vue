@@ -58,7 +58,7 @@ ion-tab-button {
 ion-icon {
   font-size: 24px;
 }
-ion-label {     
+ion-label {
   font-size: 12px;
   font-weight: 600;
 }

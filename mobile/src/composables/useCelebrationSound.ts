@@ -1,5 +1,38 @@
+import { Preferences } from '@capacitor/preferences';
+
+const SOUND_STORAGE_KEY = 'settings:celebration_sound_enabled';
+let cachedSoundEnabled: boolean | null = null;
+
+export async function isCelebrationSoundEnabled(): Promise<boolean> {
+  if (cachedSoundEnabled !== null) {
+    return cachedSoundEnabled;
+  }
+
+  try {
+    const { value } = await Preferences.get({ key: SOUND_STORAGE_KEY });
+    cachedSoundEnabled = value === null ? true : value === 'true';
+    return cachedSoundEnabled;
+  } catch {
+    return true;
+  }
+}
+
+export async function setCelebrationSoundEnabled(enabled: boolean): Promise<void> {
+  cachedSoundEnabled = enabled;
+  try {
+    await Preferences.set({
+      key: SOUND_STORAGE_KEY,
+      value: String(enabled),
+    });
+  } catch {
+    // Falha ao persistir preferência nunca deve interromper o fluxo
+  }
+}
+
 export function useCelebrationSound() {
   let audioCtx: AudioContext | null = null;
+
+  void isCelebrationSoundEnabled();
 
   const getAudioContext = (): AudioContext | null => {
     try {
@@ -24,17 +57,19 @@ export function useCelebrationSound() {
   };
 
   const playCelebrationSound = () => {
+    if (cachedSoundEnabled === false) return;
+
     const ctx = getAudioContext();
     if (!ctx) return;
 
     const now = ctx.currentTime;
 
-    // Arpejo triumfal e harmonioso (C5, E5, G5, C6) com fade suave
+    // Arpejo triunfal e harmonioso (C5, E5, G5, C6) com fade suave
     const notes = [
-      { freq: 523.25, start: 0, duration: 0.25 },     // Dó (C5)
-      { freq: 659.25, start: 0.08, duration: 0.28 },  // Mi (E5)
-      { freq: 783.99, start: 0.16, duration: 0.32 },  // Sol (G5)
-      { freq: 1046.50, start: 0.24, duration: 0.65 }, // Dó agudo (C6)
+      { freq: 523.25, start: 0, duration: 0.25 },
+      { freq: 659.25, start: 0.08, duration: 0.28 },
+      { freq: 783.99, start: 0.16, duration: 0.32 },
+      { freq: 1046.5, start: 0.24, duration: 0.65 },
     ];
 
     notes.forEach(({ freq, start, duration }) => {
@@ -60,5 +95,9 @@ export function useCelebrationSound() {
     });
   };
 
-  return { playCelebrationSound };
+  return {
+    playCelebrationSound,
+    isCelebrationSoundEnabled,
+    setCelebrationSoundEnabled,
+  };
 }

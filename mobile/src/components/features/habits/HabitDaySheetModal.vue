@@ -16,6 +16,7 @@ import { useHaptics } from '@/composables/useHaptics';
 import { useCelebrationSound } from '@/composables/useCelebrationSound';
 import { useToast } from '@/composables/useToast';
 import { getErrorMessage, type DayInfo } from '@/types';
+import { prefersReducedMotion } from '@/utils/motion';
 import confetti from 'canvas-confetti';
 import HabitDayHeader from '@/components/features/habits/HabitDayHeader.vue';
 import BaseProgressBar from '@/components/base/BaseProgressBar.vue';
@@ -126,7 +127,10 @@ const isHabitChecked = (habitId: number | string) => {
 };
 
 const fireConfetti = () => {
-  playCelebrationSound();
+  void playCelebrationSound();
+  if (prefersReducedMotion()) {
+    return;
+  }
   confetti({
     particleCount: 80,
     spread: 60,

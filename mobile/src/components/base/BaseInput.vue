@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, useId } from 'vue';
 import { IonInput, IonLabel, IonIcon, type InputCustomEvent } from '@ionic/vue';
 import type { TextFieldTypes } from '@ionic/core';
 import { eyeOutline, eyeOffOutline } from 'ionicons/icons';
@@ -26,6 +26,8 @@ const emit = defineEmits<{
   (e: 'blur', event: CustomEvent<FocusEvent>): void;
   (e: 'keyup', event: KeyboardEvent): void;
 }>();
+
+const errorId = useId();
 
 const updateValue = (event: InputCustomEvent) => {
   emit('update:modelValue', event.detail.value);
@@ -64,21 +66,32 @@ const isInvalid = computed(() => !!props.errorText);
       :value="modelValue"
       :placeholder="placeholder"
       :class="{ 'has-error': isInvalid }"
+      :aria-invalid="isInvalid ? 'true' : undefined"
+      :aria-describedby="isInvalid ? errorId : undefined"
       @ion-input="updateValue"
       @ion-blur="handleBlur"
       @keyup="$emit('keyup', $event)"
     />
 
-    <ion-icon
+    <button
       v-if="type === 'password'"
-      :key="isPasswordVisible ? 'eye-off' : 'eye'"
-      :icon="isPasswordVisible ? eyeOffOutline : eyeOutline"
+      type="button"
+      class="password-toggle"
+      :aria-label="isPasswordVisible ? 'Ocultar senha' : 'Mostrar senha'"
+      :aria-pressed="isPasswordVisible"
       @click="togglePasswordVisibility"
-    />
+    >
+      <ion-icon
+        :key="isPasswordVisible ? 'eye-off' : 'eye'"
+        :icon="isPasswordVisible ? eyeOffOutline : eyeOutline"
+        aria-hidden="true"
+      />
+    </button>
   </div>
 
   <p
     v-if="isInvalid"
+    :id="errorId"
     class="error-text"
     role="alert"
   >
@@ -91,7 +104,7 @@ ion-label {
   color: var(--color-text-primary);
   font-weight: 700;
   margin-top: 1.25rem;
-  margin-bottom: .85rem;
+  margin-bottom: 0.85rem;
 }
 
 ion-input {
@@ -102,11 +115,11 @@ ion-input {
 
   --color: var(--color-text-primary);
   --placeholder-color: var(--placeholder);
-  --placeholder-opacity: .8;
+  --placeholder-opacity: 0.8;
   --padding-top: 1.125rem;
   --padding-bottom: 1.125rem;
   --padding-start: 1rem;
-  --padding-end: 1rem;
+  --padding-end: 3rem;
 
   --border-width: 0 !important;
   --border-color: transparent !important;
@@ -124,7 +137,7 @@ ion-input:focus-within {
 }
 
 ion-input.has-error {
-  border-color: var(--color-danger, #eb445a);
+  border-color: var(--color-danger);
   box-shadow: none !important;
 }
 
@@ -132,20 +145,31 @@ ion-input.has-error {
   position: relative;
 }
 
-ion-icon {
+.password-toggle {
   position: absolute;
   top: 50%;
-  right: 1rem;
+  right: 0.25rem;
   transform: translateY(-50%);
-  font-size: 1.5rem;
+  width: var(--hb-touch-min);
+  height: var(--hb-touch-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
   color: var(--placeholder);
   cursor: pointer;
   z-index: 10;
+  border-radius: var(--radius-md);
+}
+
+.password-toggle ion-icon {
+  font-size: 1.5rem;
 }
 
 .error-text {
   margin: 0.5rem 0 0;
-  color: var(--color-danger, #eb445a);
+  color: var(--color-danger);
   font-size: 0.8125rem;
 }
 </style>

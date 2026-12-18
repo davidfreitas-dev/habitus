@@ -1,6 +1,6 @@
-import type { StepEntity } from 'v-onboarding';
+import type { OnboardingStepEntity } from '@/types/onboarding';
 
-export const statsSteps: StepEntity[] = [
+export const statsSteps: OnboardingStepEntity[] = [
   {
     attachTo: { element: '#onboarding-period-selector' },
     content: {
