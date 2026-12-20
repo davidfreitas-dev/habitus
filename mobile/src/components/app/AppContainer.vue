@@ -1,5 +1,5 @@
 <template>
-  <div id="container">
+  <div id="container" class="ion-padding-horizontal ion-padding-bottom">
     <slot />
   </div>
 </template>
@@ -11,7 +11,6 @@
 #container {
   display: flex;
   flex-direction: column;
-  padding: 1rem;
   width: 100%;
   max-width: 600px;
   margin: 0 auto;

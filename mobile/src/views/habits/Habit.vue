@@ -9,10 +9,8 @@ import { useHaptics } from '@/composables/useHaptics';
 import { useDeferredTour } from '@/composables/useDeferredTour';
 import { formSteps } from '@/onboarding/formSteps';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 import HabitForm from '@/components/features/habits/HabitForm.vue';
 import AppConfirmModal from '@/components/app/AppConfirmModal.vue';
 import OnboardingTour from '@/components/features/onboarding/OnboardingTour.vue';
@@ -99,14 +97,10 @@ const deleteHabit = async () => {
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppBackButton />
-    </AppHeader>
+    <AppHeader :title="pageTitle" show-back />
 
     <ion-content>
-      <AppContainer class="habit-page-container">
-        <AppHeading :title="pageTitle" class="habit-page-heading" />
-
+      <AppContainer>
         <HabitForm
           v-if="!route.params.id || habit.title"
           ref="habitFormRef"
@@ -144,12 +138,8 @@ const deleteHabit = async () => {
 
 <style scoped>
 .habit-page-container {
-  padding-top: 0.375rem;
+  padding-top: 0.5rem;
   padding-bottom: 2rem;
-}
-
-.habit-page-heading {
-  margin-bottom: 1.25rem;
 }
 
 .habit-delete-btn {

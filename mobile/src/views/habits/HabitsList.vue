@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router';
 import {
   IonPage,
   IonContent,
-  IonRow,
   IonIcon,
   IonText,
   IonList,
@@ -20,7 +19,6 @@ import { useHaptics } from '@/composables/useHaptics';
 import { useDeferredTour } from '@/composables/useDeferredTour';
 import { isHabitDayActive } from '@/utils/habitUtils';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import HabitNewButton from '@/components/features/habits/HabitNewButton.vue';
 import HabitListItem from '@/components/features/habits/HabitListItem.vue';
@@ -144,11 +142,10 @@ useDeferredTour(onboardingTourRef, () => {
 
 <template>
   <ion-page>
-    <AppHeader>
-      <ion-row class="header-row ion-justify-content-between ion-align-items-center ion-padding-horizontal ion-padding-top">
-        <AppHeading title="Meus Hábitos" />
-        <HabitNewButton id="onboarding-habits-new" />
-      </ion-row>
+    <AppHeader title="Meus Hábitos">
+      <template #end>
+        <HabitNewButton id="onboarding-habits-new" variant="icon" />
+      </template>
     </AppHeader>
 
     <ion-content>
@@ -247,18 +244,6 @@ div.content {
   gap: 1rem;
 }
 
-.header-row {
-  width: 100%;
-  max-width: 600px;
-  margin: 0 auto;
-}
-
-@media (min-width: 768px) {
-  .header-row {
-    max-width: 900px;
-  }
-}
-
 .habits-list {
   background: transparent;
   display: flex;
@@ -284,6 +269,5 @@ div.content {
 .empty-state__icon {
   font-size: 3rem;
   color: var(--color-text-secondary);
-  margin-bottom: 0.5rem;
 }
 </style>

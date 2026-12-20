@@ -1,12 +1,19 @@
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
+import { recordNonFatalError } from '@/services/errorReportingService';
 import type { Habit } from '@/types';
+
+const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export function isValidReminderTime(value: string): boolean {
+  return TIME_PATTERN.test(value);
+}
 
 const generateNotificationId = (
   habitId: number | string,
   weekday: number | string,
   hour: number,
-  minute: number
+  minute: number,
 ): number => {
   // Deterministic 32-bit signed int without collisions for (habitId, weekday 0..6, minuteOfDay 0..1439)
   const safeHabitId = Number(habitId) % 20000;
@@ -19,7 +26,7 @@ const titles = [
   'Bora focar? 💪',
   'Hora do show! 🚀',
   'Olha só quem chegou... 👀',
-  'Momento Habitus! 🌿'
+  'Momento Habitus! 🌿',
 ];
 
 const messages = [
@@ -27,7 +34,7 @@ const messages = [
   'O seu eu do futuro vai te agradecer por fazer "{title}"!',
   'Nada de preguiça! Vamos de "{title}"? 🔥',
   'Passando para te lembrar do seu compromisso: "{title}".',
-  'Um passo de cada vez! Hora de "{title}".'
+  'Um passo de cada vez! Hora de "{title}".',
 ];
 
 const CHANNEL_ID = 'habits_reminders_high';
@@ -36,7 +43,8 @@ const getRandomItem = <T>(array: T[]): T => array[Math.floor(Math.random() * arr
 
 export const notificationService = {
   async ensureNotificationChannel() {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+
     try {
       await LocalNotifications.createChannel({
         id: CHANNEL_ID,
@@ -47,17 +55,25 @@ export const notificationService = {
         vibration: true,
         sound: 'default',
         lights: true,
-        lightColor: '#a3e635'
+        lightColor: '#a3e635',
       });
     } catch (error) {
-      console.error('Erro ao criar canal de notificações:', error);
+      void recordNonFatalError('notification:ensure_channel', error);
+      if (import.meta.env.DEV) {
+        console.error('Erro ao criar canal de notificações:', error);
+      }
     }
   },
 
-  async scheduleHabitNotifications(habit: Pick<Habit, 'id' | 'title' | 'week_days' | 'reminders'>) {
+  async scheduleHabitNotifications(
+    habit: Pick<Habit, 'id' | 'title' | 'week_days' | 'reminders'>,
+    options: { skipCancel?: boolean } = {},
+  ) {
     if (!Capacitor.isNativePlatform()) return;
 
-    await this.cancelHabitNotifications(habit.id);
+    if (!options.skipCancel) {
+      await this.cancelHabitNotifications(habit.id);
+    }
 
     if (!habit.reminders || habit.reminders.length === 0 || !habit.week_days || habit.week_days.length === 0) {
       return;
@@ -71,10 +87,11 @@ export const notificationService = {
     // habit.week_days from API is [0, 1, 2, 3, 4, 5, 6] (0=Sunday, ..., 6=Saturday)
     for (const reminder of habit.reminders) {
       const weekDay = Number(reminder.week_day);
-      if (!activeWeekDays.has(weekDay)) continue;
+      if (!activeWeekDays.has(weekDay) || !isValidReminderTime(reminder.time)) continue;
 
-      const [hour, minute] = reminder.time.split(':').map(Number);
-      if (Number.isNaN(hour) || Number.isNaN(minute)) continue;
+      const [hourStr, minuteStr] = reminder.time.split(':');
+      const hour = Number.parseInt(hourStr, 10);
+      const minute = Number.parseInt(minuteStr, 10);
 
       const notificationId = generateNotificationId(habit.id, weekDay, hour, minute);
       const title = getRandomItem(titles);
@@ -125,7 +142,10 @@ export const notificationService = {
         await LocalNotifications.cancel({ notifications: notificationsToCancel });
       }
     } catch (error) {
-      console.error('Erro ao cancelar notificações:', error);
+      void recordNonFatalError('notification:cancel_habit', error);
+      if (import.meta.env.DEV) {
+        console.error('Erro ao cancelar notificações:', error);
+      }
     }
   },
 
@@ -137,7 +157,10 @@ export const notificationService = {
         await LocalNotifications.cancel(pending);
       }
     } catch (error) {
-      console.error('Erro ao cancelar todas as notificações:', error);
+      void recordNonFatalError('notification:cancel_all', error);
+      if (import.meta.env.DEV) {
+        console.error('Erro ao cancelar todas as notificações:', error);
+      }
     }
   },
 
@@ -147,10 +170,13 @@ export const notificationService = {
       await this.cancelAllNotifications();
 
       for (const habit of habits) {
-        await this.scheduleHabitNotifications(habit);
+        await this.scheduleHabitNotifications(habit, { skipCancel: true });
       }
     } catch (error) {
-      console.error('Erro ao reagendar notificações:', error);
+      void recordNonFatalError('notification:reschedule_all', error);
+      if (import.meta.env.DEV) {
+        console.error('Erro ao reagendar notificações:', error);
+      }
     }
-  }
+  },
 };

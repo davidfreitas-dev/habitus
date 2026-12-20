@@ -15,7 +15,6 @@ import { useAnimatedNumber } from '@/composables/useAnimatedNumber';
 import { useDeferredTour } from '@/composables/useDeferredTour';
 import { statsSteps } from '@/onboarding/statsSteps';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import HabitBarChart from '@/components/features/habits/HabitBarChart.vue';
 import HabitPeriodSelector from '@/components/features/habits/HabitPeriodSelector.vue';
@@ -109,9 +108,7 @@ useDeferredTour(onboardingTourRef, () => loadStats(activePeriod.value));
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppHeading title="Estatísticas" class="ion-padding-horizontal ion-padding-top" />
-    </AppHeader>
+    <AppHeader title="Estatísticas" />
     <ion-content>
       <ion-refresher slot="fixed" @ion-refresh="handleRefresh">
         <ion-refresher-content />

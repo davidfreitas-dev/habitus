@@ -8,9 +8,7 @@ import { useLoading } from '@/composables/useLoading';
 import { useValidatedForm } from '@/composables/useValidatedForm';
 import { emailRules, getFieldError } from '@/utils/validators';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 import BaseInput from '@/components/base/BaseInput.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 
@@ -68,14 +66,10 @@ const submitForm = () => handleSubmit(updateProfile);
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppBackButton />
-    </AppHeader>
+    <AppHeader title="Edição de Perfil" show-back />
 
     <ion-content>
       <AppContainer>
-        <AppHeading title="Edição de Perfil" />
-
         <form @submit.prevent="submitForm">
           <div>
             <BaseInput

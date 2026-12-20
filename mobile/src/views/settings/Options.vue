@@ -26,7 +26,6 @@ import {
 } from '@/composables/useCelebrationSound';
 import { optionsSteps } from '@/onboarding/optionsSteps';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import AppConfirmModal from '@/components/app/AppConfirmModal.vue';
@@ -92,9 +91,7 @@ onIonViewDidEnter(async () => {
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppHeading title="Opções" class="ion-padding-horizontal ion-padding-top" />
-    </AppHeader>
+    <AppHeader title="Opções" />
     <ion-content>
       <AppContainer>
         <ion-list lines="none" class="ion-no-padding">

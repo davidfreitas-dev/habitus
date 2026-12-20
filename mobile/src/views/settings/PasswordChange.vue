@@ -13,9 +13,7 @@ import {
   getFieldError,
 } from '@/utils/validators';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 import BaseInput from '@/components/base/BaseInput.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 
@@ -64,14 +62,10 @@ const submitForm = () => handleSubmit(updatePassword);
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppBackButton />
-    </AppHeader>
+    <AppHeader title="Alteração de Senha" show-back />
 
     <ion-content>
       <AppContainer>
-        <AppHeading title="Alteração de Senha" />
-
         <form @submit.prevent="submitForm">
           <div>
             <BaseInput

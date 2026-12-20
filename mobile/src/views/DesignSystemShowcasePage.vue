@@ -1,11 +1,6 @@
 <template>
   <ion-page>
-    <AppHeader>
-      <div class="showcase-header ion-padding-horizontal ion-padding-top">
-        <AppBackButton />
-        <AppHeading title="Design System" />
-      </div>
-    </AppHeader>
+    <AppHeader title="Design System" show-back />
 
     <ion-content>
       <AppContainer>
@@ -98,10 +93,8 @@
 import { computed, ref } from 'vue';
 import { IonContent, IonPage } from '@ionic/vue';
 import { useThemeStore } from '@/stores/themeStore';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import BaseInput from '@/components/base/BaseInput.vue';
 import BaseProgressBar from '@/components/base/BaseProgressBar.vue';
@@ -118,12 +111,6 @@ const isDarkMode = computed({
 </script>
 
 <style scoped>
-.showcase-header {
-  display: flex;
-  align-items: center;
-  gap: var(--hb-space-3);
-}
-
 .showcase-section {
   margin-bottom: var(--hb-space-8);
 }

@@ -8,9 +8,7 @@ import { useLoading } from '@/composables/useLoading';
 import { notificationService } from '@/services/notificationService';
 import { syncQueueService } from '@/services/syncQueueService';
 import AppHeader from '@/components/app/AppHeader.vue';
-import AppHeading from '@/components/app/AppHeading.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 import BaseButton from '@/components/base/BaseButton.vue';
 import AppConfirmModal from '@/components/app/AppConfirmModal.vue';
 
@@ -43,14 +41,10 @@ const confirmDelete = async () => {
 
 <template>
   <ion-page>
-    <AppHeader>
-      <AppBackButton />
-    </AppHeader>
+    <AppHeader title="Exclusão de Conta" show-back />
 
     <ion-content>
       <AppContainer>
-        <AppHeading title="Exclusão de Conta" />
-
         <div>
           <p><strong>Tem certeza de que deseja excluir sua conta?</strong></p>
           <p>

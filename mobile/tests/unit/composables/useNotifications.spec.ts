@@ -1,7 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
-import { useNotifications } from '@/composables/useNotifications';
+import {
+  resetNotificationListenerGuardForTests,
+  useNotifications,
+} from '@/composables/useNotifications';
 
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {
@@ -20,9 +23,10 @@ vi.mock('@capacitor/core', () => ({
 describe('useNotifications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetNotificationListenerGuardForTests();
   });
 
-  it('registers localNotificationActionPerformed on native platforms', async () => {
+  it('registers localNotificationActionPerformed once on native platforms', async () => {
     vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
     const mockCallback = vi.fn();
 
@@ -36,12 +40,28 @@ describe('useNotifications', () => {
 
     const { listenNotificationActionPerformed } = useNotifications();
     await listenNotificationActionPerformed(mockCallback);
+    await listenNotificationActionPerformed(mockCallback);
 
+    expect(LocalNotifications.addListener).toHaveBeenCalledTimes(1);
     expect(LocalNotifications.addListener).toHaveBeenCalledWith(
       'localNotificationActionPerformed',
-      expect.any(Function)
+      expect.any(Function),
     );
     expect(mockCallback).toHaveBeenCalledWith(42);
+  });
+
+  it('distinguishes granted, denied and prompt permission states', async () => {
+    vi.mocked(Capacitor.isNativePlatform).mockReturnValue(true);
+    const { getPermissionState } = useNotifications();
+
+    vi.mocked(LocalNotifications.checkPermissions).mockResolvedValueOnce({ display: 'granted' });
+    expect(await getPermissionState()).toBe('granted');
+
+    vi.mocked(LocalNotifications.checkPermissions).mockResolvedValueOnce({ display: 'denied' });
+    expect(await getPermissionState()).toBe('denied');
+
+    vi.mocked(LocalNotifications.checkPermissions).mockResolvedValueOnce({ display: 'prompt' });
+    expect(await getPermissionState()).toBe('prompt');
   });
 
   it('does nothing on non-native platform', async () => {

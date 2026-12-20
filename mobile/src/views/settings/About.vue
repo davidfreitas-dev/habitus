@@ -1,14 +1,12 @@
 <template>
   <ion-page>
-    <AppHeader>
-      <AppBackButton />
-    </AppHeader>
+    <AppHeader title="Sobre o app" show-back />
 
     <ion-content>
       <AppContainer>
         <BaseSegment v-model="selectedSegment" :segments="segments" />
 
-        <div v-if="selectedSegment === 'privacy' || selectedSegment === 'first'">
+        <div v-if="selectedSegment === 'privacy' || selectedSegment === 'first'" class="content">
           <h1>Política de Privacidade</h1>
           <p><em>Última atualização: 13 de julho de 2026</em></p>
           <section>
@@ -63,7 +61,7 @@
           </section>
         </div>
 
-        <div v-if="selectedSegment === 'terms' || selectedSegment === 'second'" class="ion-padding">
+        <div v-if="selectedSegment === 'terms' || selectedSegment === 'second'" class="content">
           <h1>Termos de Uso</h1>
           <p><em>Última atualização: 13 de julho de 2026</em></p>
           <section>
@@ -107,7 +105,6 @@ import { IonPage, IonContent, onIonViewWillEnter } from '@ionic/vue';
 import AppHeader from '@/components/app/AppHeader.vue';
 import AppContainer from '@/components/app/AppContainer.vue';
 import BaseSegment, { type SegmentItem } from '@/components/base/BaseSegment.vue';
-import AppBackButton from '@/components/app/AppBackButton.vue';
 
 const route = useRoute();
 
@@ -149,6 +146,10 @@ watch(
 <style scoped>
 ion-content {
   overflow-y: auto;
+}
+
+.content {
+    padding: 0 .5rem;
 }
 
 h1 {

@@ -17,7 +17,13 @@ withDefaults(
 h1 {
   color: var(--color-text-primary);
   font-weight: 800;
-  font-size: 1.75rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

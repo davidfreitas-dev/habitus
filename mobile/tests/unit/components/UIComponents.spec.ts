@@ -1,9 +1,23 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
+import AppHeader from '@/components/app/AppHeader.vue';
+import AppBackButton from '@/components/app/AppBackButton.vue';
+import AppHeading from '@/components/app/AppHeading.vue';
+import HabitNewButton from '@/components/features/habits/HabitNewButton.vue';
 import BaseProgressBar from '@/components/base/BaseProgressBar.vue';
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue';
 import BaseChip from '@/components/base/BaseChip.vue';
 import BaseFilterChips from '@/components/base/BaseFilterChips.vue';
+
+const routerGoMock = vi.fn();
+const routerPushMock = vi.fn();
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({
+    go: routerGoMock,
+    push: routerPushMock,
+  }),
+}));
 
 describe('BaseProgressBar.vue', () => {
   it('renders ion-progress-bar with normalized value corresponding to progress percentage', () => {
@@ -185,5 +199,84 @@ describe('BaseFilterChips.vue', () => {
     });
 
     wrapper.unmount();
+  });
+});
+
+describe('AppHeader.vue', () => {
+  it('renders title without back button when showBack is false', () => {
+    const wrapper = mount(AppHeader, {
+      props: {
+        title: 'Opções',
+      },
+    });
+
+    expect(wrapper.find('.app-header-leading').exists()).toBe(true);
+    expect(wrapper.findComponent(AppHeading).props('title')).toBe('Opções');
+    expect(wrapper.findComponent(AppBackButton).exists()).toBe(false);
+  });
+
+  it('renders back button and title together in the same leading row when showBack is true', () => {
+    const wrapper = mount(AppHeader, {
+      props: {
+        title: 'Edição de Perfil',
+        showBack: true,
+      },
+    });
+
+    const leading = wrapper.find('.app-header-leading');
+    expect(leading.exists()).toBe(true);
+    expect(leading.findComponent(AppBackButton).exists()).toBe(true);
+    expect(leading.findComponent(AppHeading).props('title')).toBe('Edição de Perfil');
+  });
+
+  it('renders trailing actions in the end slot alongside the title', () => {
+    const wrapper = mount(AppHeader, {
+      props: {
+        title: 'Meus Hábitos',
+      },
+      slots: {
+        end: '<button id="new-habit-action">Novo</button>',
+      },
+    });
+
+    expect(wrapper.find('.app-header-actions #new-habit-action').exists()).toBe(true);
+    expect(wrapper.findComponent(AppHeading).props('title')).toBe('Meus Hábitos');
+  });
+
+  it('supports custom default slot without rendering app-header-inner when no props are provided', () => {
+    const wrapper = mount(AppHeader, {
+      slots: {
+        default: '<div class="custom-header">Custom</div>',
+      },
+    });
+
+    expect(wrapper.find('.app-header-inner').exists()).toBe(false);
+    expect(wrapper.find('.custom-header').text()).toBe('Custom');
+  });
+});
+
+describe('HabitNewButton.vue', () => {
+  it('renders default outlined button with label', () => {
+    const wrapper = mount(HabitNewButton);
+
+    expect(wrapper.find('ion-button.habit-new-button--default').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Novo');
+  });
+
+  it('renders discreet icon-only button when variant is icon', () => {
+    const wrapper = mount(HabitNewButton, {
+      props: {
+        variant: 'icon',
+      },
+      attrs: {
+        id: 'onboarding-habits-new',
+      },
+    });
+
+    const button = wrapper.find('ion-button.habit-new-button--icon');
+    expect(button.exists()).toBe(true);
+    expect(button.attributes('id')).toBe('onboarding-habits-new');
+    expect(button.attributes('aria-label')).toBe('Novo hábito');
+    expect(wrapper.text()).toBe('');
   });
 });

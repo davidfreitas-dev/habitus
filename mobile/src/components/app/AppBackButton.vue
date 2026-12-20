@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { IonButtons, IonButton, IonIcon } from '@ionic/vue';
+import { IonButton, IonIcon } from '@ionic/vue';
 import { arrowBack } from 'ionicons/icons';
 
 const props = withDefaults(
@@ -25,26 +25,33 @@ const handleBack = () => {
 </script>
 
 <template>
-  <ion-buttons slot="start">
-    <ion-button
-      fill="clear"
-      aria-label="Voltar"
-      class="back-button"
-      @click="handleBack"
-    >
-      <ion-icon slot="icon-only" :icon="arrowBack" />
-    </ion-button>
-  </ion-buttons>
+  <ion-button
+    fill="clear"
+    shape="round"
+    aria-label="Voltar"
+    class="back-button"
+    @click="handleBack"
+  >
+    <ion-icon slot="icon-only" :icon="arrowBack" />
+  </ion-button>
 </template>
 
 <style scoped>
 .back-button {
-  --color: var(--color-text-secondary);
-  --padding-start: 0.5rem;
-  --padding-end: 0.5rem;
+  --color: var(--color-text-primary);
+  --padding-start: 0;
+  --padding-end: 0;
+  --border-radius: var(--radius-full);
+  width: var(--hb-touch-min);
+  height: var(--hb-touch-min);
+  min-width: var(--hb-touch-min);
+  min-height: var(--hb-touch-min);
+  margin: 0;
+  margin-inline-start: -12px;
+  flex-shrink: 0;
 }
 
 .back-button ion-icon {
-  font-size: 2rem;
+  font-size: 1.5rem;
 }
 </style>
